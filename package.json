@@ -1,0 +1,131 @@
+{
+  "name": "goxlr-prox",
+  "version": "1.0.5",
+  "description": "GoXLR Pro X - Unified Control Suite. Standalone desktop control for TC-Helicon GoXLR and GoXLR Mini.",
+  "author": "GoXLR Pro X",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:ui": "node --test tests/interaction.test.js",
+    "build:dismiss": "x86_64-w64-mingw32-gcc -O2 -municode -mwindows -o restore/GoXLR-Dismiss-Update.exe assets/native/goxlr-dismiss-update.c -luser32 -lkernel32 && cp restore/GoXLR-Dismiss-Update.exe assets/native/goxlr-dismiss-update-v11.exe && x86_64-w64-mingw32-gcc -O2 -municode -mwindows -o restore/GoXLR-Panic-Restore.exe assets/native/goxlr-panic-restore.c -lkernel32 -luser32 && x86_64-w64-mingw32-gcc -O2 -municode -o restore/GoXLR-Wait-Exit.exe assets/native/goxlr-wait-exit.c -lkernel32 && cp restore/GoXLR-Wait-Exit.exe assets/native/goxlr-wait-exit-v13.exe && x86_64-w64-mingw32-gcc -O2 -o assets/native/goxlr-wasapi-v11.exe native/wasapi-meter.c -lole32 -luuid",
+    "build:win": "npm run build:dismiss && electron-builder --win nsis zip portable --x64 && node scripts/include-elevate.js",
+    "build:win:portable": "npm run build:dismiss && electron-builder --win portable zip --x64 && node scripts/include-elevate.js"
+  },
+  "build": {
+    "appId": "com.goxlrprox.unified",
+    "productName": "GoXLR Pro X",
+    "copyright": "GoXLR Pro X",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "renderer/**/*",
+      "!renderer/icons.js",
+      "!renderer/skin/*.png",
+      "!renderer/skin/home-mockup-2x.png",
+      "!assets/home-mockup.png",
+      "assets/native/**/*",
+      "!assets/native/goxlr-wasapi-v5.exe",
+      "!assets/native/goxlr-wasapi-v6.exe",
+      "!assets/native/goxlr-wasapi-v10.exe",
+      "!assets/native/goxlr-dismiss-update-v9.exe",
+      "!assets/native/goxlr-dismiss-update-v10.exe",
+      "!assets/native/goxlr-wait-exit-v12.exe",
+      "LICENSE",
+      "README.md",
+      "THIRD-PARTY-NOTICES.md",
+      "assets/icon/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "restore/**/*",
+      "package.json"
+    ],
+    "extraFiles": [
+      {
+        "from": "restore",
+        "to": ".",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "assets/native/goxlr-wasapi-v11.exe",
+        "to": "goxlr-wasapi-v11.exe"
+      },
+      {
+        "from": "docs/INSTALL.md",
+        "to": "README.md"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      },
+      {
+        "from": "CLICK-MAP.md",
+        "to": "CLICK-MAP.md"
+      }
+    ],
+    "compression": "maximum",
+    "asar": true,
+    "asarUnpack": [
+      "assets/native/*.exe"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "GoXLR-ProX-${version}-${os}-${arch}.${ext}",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "GoXLR-ProX-Portable-${version}.exe"
+    },
+    "nsis": {
+      "artifactName": "GoXLR-ProX-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "shortcutName": "GoXLR Pro X",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.1",
+    "playwright": "^1.66.1"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' prox-sample: blob:; connect-src 'self' prox-sample:; font-src 'self'; object-src 'none'; base-uri 'none'" />
+  <title>GoXLR Pro X - Unified Control Suite</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="vector.css" />
+</head>
+<body>
+  <div class="viewport" id="viewport">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-name">GO<span class="logo-x">X</span>LR <span>PRO</span> <b>X</b><small>UNIFIED CONTROL SUITE v1.0.5</small></div>
+      <div class="titlebar-drag" id="drag-strip" title="Drag to move"></div>
+      <button class="control-toggle" id="control-toggle" type="button" title="Switch GoXLR control">Pro X control</button>
+      <div class="status-pill" id="status-pill" data-backend="Demo">Demo</div>
+      <button class="win-btn" type="button" data-win="min" title="Minimize">–</button>
+      <button class="win-btn" type="button" data-win="max" title="Maximize">□</button>
+      <button class="win-btn close" type="button" data-win="close" title="Close">×</button>
+    </header>
+    <div class="stage" id="stage">
+      <div class="skin" id="skin" aria-hidden="true"></div>
+      <div class="layer" id="layer"></div>
+      <div class="overlay hidden" id="overlay"></div>
+      <div class="menu hidden" id="menu"></div>
+      <div class="notice hidden" id="notice"></div>
+      <div class="ask hidden" id="ask" role="dialog" aria-modal="true">
+        <div class="ask-card">
+          <h2 id="ask-title">GoXLR Pro X</h2>
+          <p id="ask-message"></p>
+          <p id="ask-detail"></p>
+          <div class="ask-actions">
+            <button type="button" id="ask-yes"></button>
+            <button type="button" id="ask-no"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="toast hidden" id="toast"></div>
+  </div>
+  <script src="skin/layout.js"></script>
+  <script src="layout-fit.js"></script>
+  <script src="vector.js"></script>
+  <script src="knob-wheel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
