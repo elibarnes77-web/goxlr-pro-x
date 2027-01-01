@@ -66,6 +66,9 @@ let pollTimer = null;
 let meterTimer = null;
 let utilityMicDb = null;
 let micPollBusy = false;
+let daemonMicSerial = null;
+let daemonMicRetryAt = 0;
+let daemonMicInFlight = null;
 let cachedDaemon = null;
 let takeoverFailed = false;
 let launchTakeoverPending = false;
@@ -130,6 +133,48 @@ function client() {
 function firstMixer(status) {
   const serial = Object.keys(status.mixers || {})[0];
   return serial ? { serial, mixer: status.mixers[serial] } : null;
+}
+
+function clearDaemonMic(backoff) {
+  utilityMicDb = null;
+  daemonMicSerial = null;
+  if (backoff) daemonMicRetryAt = Date.now() + 2000;
+}
+
+async function daemonMicSerialNow() {
+  const fromStatus = firstMixer(utilityStatus || {});
+  if (fromStatus && fromStatus.serial) return fromStatus.serial;
+  if (daemonMicSerial) return daemonMicSerial;
+  const found = firstMixer((await client().getDevices()) || {});
+  return found ? found.serial : null;
+}
+
+// Read-only hardware mic level. Official-app mode still uses this: WASAPI maps
+// Mic to Chat Mic, which stays silent when the GoXLR is not routed there.
+async function readDaemonMicLevel() {
+  if (Date.now() < daemonMicRetryAt) return null;
+  if (daemonMicInFlight) return daemonMicInFlight;
+  daemonMicInFlight = (async () => {
+    try {
+      const serial = await daemonMicSerialNow();
+      if (!serial) {
+        clearDaemonMic(true);
+        return null;
+      }
+      const level = await client().getMicLevel(serial);
+      utilityMicDb = level;
+      daemonMicSerial = serial;
+      daemonMicRetryAt = 0;
+      noteUtilitySeen();
+      return level;
+    } catch (err) {
+      clearDaemonMic(true);
+      return null;
+    } finally {
+      daemonMicInFlight = null;
+    }
+  })();
+  return daemonMicInFlight;
 }
 
 function backendLabel() {
@@ -1464,15 +1509,10 @@ if (restoreOnly) {
   }, 1000);
   let lastMeterLog = 0;
   const pollUtilityMic = async () => {
-    if (backend !== 'utility' || micPollBusy) return;
-    const found = firstMixer(utilityStatus || {});
-    if (!found) return;
+    if (micPollBusy) return;
     micPollBusy = true;
     try {
-      utilityMicDb = await client().getMicLevel(found.serial);
-      noteUtilitySeen();
-    } catch (err) {
-      // Keep the last mic reading. The next meter tick tries again.
+      await readDaemonMicLevel();
     } finally {
       micPollBusy = false;
     }
@@ -1788,23 +1828,12 @@ ipcMain.handle('prox:ask-ready', async () => {
 
 ipcMain.handle('prox:mic-level', async () => {
   const audio = audioBridge ? audioBridge.snapshot() : null;
-  if (backend === 'utility') {
-    try {
-      const found = firstMixer(utilityStatus || (await client().getDevices()));
-      if (found) {
-        const level = await client().getMicLevel(found.serial);
-        utilityMicDb = level;
-        return { level, source: 'utility' };
-      }
-    } catch (err) {
-      if (audio && audio.peaks && audio.peaks.Mic != null) {
-        return { level: -60 + audio.peaks.Mic * 60, source: 'wasapi' };
-      }
-      return { level: -72, error: err.message };
-    }
+  const daemonLevel = await readDaemonMicLevel();
+  if (daemonLevel != null && Number.isFinite(Number(daemonLevel))) {
+    return { level: daemonLevel, source: 'utility' };
   }
   if (audio && audio.peaks && audio.peaks.Mic != null) {
-    return { level: -60 + audio.peaks.Mic * 60, source: audio.source };
+    return { level: -60 + audio.peaks.Mic * 60, source: audio.source || 'wasapi' };
   }
   if (backend === 'demo') {
     const t = Date.now() / 400;
